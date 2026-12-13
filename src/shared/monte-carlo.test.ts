@@ -10,6 +10,7 @@ import {
 } from "../../scripts/random-runtime.js";
 import { parseComicChapter } from "../Atsumaru/parsers.js";
 import { DIVA_SCANS_SITE } from "../DivaScans/site.js";
+import { parseBookPages as komgaReader } from "../Komga/parsers.js";
 import { parseChapterDetails as madaraReader } from "../MadaraDex/parsers.js";
 import { parseChapterDetails as mgekoReader } from "../Mgeko/parsers.js";
 import { encodeChapterId, encodeSeriesId } from "../PenguinSquad/network.js";
@@ -50,6 +51,7 @@ interface ReaderAdapter {
   ordered: boolean | "strict";
   read: Reader;
   novel?: boolean;
+  pageUrl?: (order: number, chapter: Chapter) => string;
 }
 
 const readers: Record<string, ReaderAdapter> = {
@@ -71,6 +73,18 @@ const readers: Record<string, ReaderAdapter> = {
     base: "https://media.divascans.org/series/",
     ordered: true,
     read: novelDashReader(DIVA_SCANS_SITE),
+  },
+  Komga: {
+    base: "https://komga.example:25600/api/v1/books/101/pages/",
+    ordered: true,
+    pageUrl: (order, chapter) =>
+      `https://komga.example:25600/api/v1/books/${chapter.chapterId}/pages/${order}`,
+    read: (pages, chapter) =>
+      komgaReader(
+        pages.map(({ order }) => ({ number: order, mediaType: "image/webp" })),
+        "https://komga.example:25600",
+        chapter,
+      ),
   },
   ValirScans: {
     base: "https://media.valirscans.org/series/",
@@ -208,7 +222,9 @@ for (const [id, adapter] of Object.entries(readers)) {
       for (let iteration = 0; iteration < 40; iteration += 1) {
         const count = random.integer(1, 40);
         const pages = Array.from({ length: count }, (_, index) => ({
-          url: `${adapter.base}${seed}-${iteration}-${index + 1}.webp`,
+          url: adapter.pageUrl
+            ? adapter.pageUrl(index + 1, chapter)
+            : `${adapter.base}${seed}-${iteration}-${index + 1}.webp`,
           order: index + 1,
         }));
         const shuffled = random.sampleUnique(pages, count, (page) => page.url);

@@ -37,7 +37,7 @@ It is not a paywall bypass. Extensions never purchase, unlock, or fabricate acce
 - **Keep existing library progress.** Each adapter preserves the IDs already present in Paperback exports, including Atsumaru’s opaque scanlation IDs, Mgeko slugs, MadaraDex post IDs, and fractional chapter IDs.
 - **Use chapters you legitimately purchased.** First-party sessions expose only content the signed-in site reports as accessible; unavailable chapters remain visibly locked.
 - **Browse complete catalogs.** Discovery feeds, pagination, genres, sorting, advanced filters, title search, and pasted series URLs follow each site’s real protocol.
-- **Use the right authentication model for each site.** Account sign-in stays on the source’s own page; MadaraDex reader authorization refreshes automatically; Mgeko needs no account.
+- **Use the right authentication model for each site.** Account sign-in stays on the source’s own page; Komga keeps API keys or Basic Auth credentials in Paperback secure storage pinned strictly to your configured server origin; MadaraDex reader authorization refreshes automatically; Mgeko needs no account.
 - **Fail clearly under site changes.** Cloudflare challenges, rate limits, malformed responses, and locked pages produce targeted errors instead of empty readers or invalid URLs.
 - **Ship changes with evidence.** Shared engine components and source adapters are covered by deterministic tests plus scheduled live public-contract checks.
 
@@ -47,6 +47,7 @@ It is not a paywall bypass. Extensions never purchase, unlock, or fabricate acce
 | -------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------ |
 | <img src="src/Atsumaru/static/icon.png" alt="" width="28"> **Atsumaru**          | 1.1.1  | Comics, novels, anonymous discovery, taxonomy search, and exported-library chapter compatibility |
 | <img src="src/DivaScans/static/icon.png" alt="" width="28"> **Diva Scans**       | 1.0.2  | Comics, novels, paginated histories, search filters, and account-aware chapter access            |
+| <img src="src/Komga/static/icon.png" alt="" width="28"> **Komga**                | 1.0.0  | Self-hosted Komga REST API v1 servers, API key/Basic Auth, On Deck, and per-library rails        |
 | <img src="src/MadaraDex/static/icon.png" alt="" width="28"> **MadaraDex**        | 1.0.2  | Madara discovery/search, numeric-ID compatibility, and authorized image readers                  |
 | <img src="src/Mgeko/static/icon.png" alt="" width="28"> **Mgeko**                | 1.0.2  | Safe-mode catalog, range/rating/availability filters, and stable comic reader slugs              |
 | <img src="src/PenguinSquad/static/icon.png" alt="" width="28"> **Penguin Squad** | 1.0.1  | Translated novels, complete public catalogs, histories, and public-only readers                  |
@@ -74,6 +75,13 @@ Refresh the saved repository and update Atsumaru to 1.1.1, Penguin Squad to 1.0.
 - Include/exclude genres, format, status, origin, on-sale, and chapter-range filters for title search.
 - Complete chapter histories are collected across every 100-chapter server page instead of stopping after the first response.
 - Comic images and sanitized novel HTML, explicit lock enforcement, and first-party sign-in for chapters the account already owns.
+
+### Komga
+
+- Self-hosted Komga REST API v1 client supporting `https://` and Tailnet/LAN `http://` server URLs with configurable default library scope and connection testing in Settings.
+- Stores API keys (`X-API-Key`, recommended for Komga v1.x) or Email & Password (HTTP Basic Auth) in Paperback secure state and attaches auth headers only to the configured server origin—including cover thumbnails and comic page streams.
+- On Deck, Recently Updated, Recently Added, and dynamic per-library discovery rails, plus title search, pasted series URL resolution, and library, status, genre, tag, and sort filters.
+- Full series metadata, stable Komga book IDs with media format and page-count visibility, deterministic page ordering, and automatic `?convert=png` conversion for non-JPEG/PNG/WEBP pages.
 
 ### MadaraDex
 
@@ -143,7 +151,7 @@ Penguin Squad 1.0.1 fixes backward chapter navigation and keeps chapter sorting 
 
 1. Open the [repository installation page][install-page] on the device running Paperback.
 2. Add **paperback-corruptbytes** as a repository.
-3. Install any combination of Atsumaru, Diva Scans, MadaraDex, Mgeko, Penguin Squad, Qi Manga, Rinko Comics, Rokari, Thunder Scans, Valir Scans, and Vortex Scans.
+3. Install any combination of Atsumaru, Diva Scans, Komga, MadaraDex, Mgeko, Penguin Squad, Qi Manga, Rinko Comics, Rokari, Thunder Scans, Valir Scans, and Vortex Scans.
 
 Paperback applies profile visibility before listing repository sources. Rinko Comics and Valir Scans are marked **Mature**; Diva Scans, Penguin Squad, and Qi Manga are marked **Adult** because their catalogs include mature or explicit titles. Sign in to Paperback and enable the corresponding content level if either source is absent from the extension list. If the repository was added while a release was still deploying, refresh it after the public repository page shows the new source.
 

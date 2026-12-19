@@ -146,6 +146,52 @@ describe("VortexInterceptor request headers", () => {
   });
 });
 
+describe("Vortex first-party redirects", () => {
+  const url = "https://api.vortexscans.org/api/genres";
+  const visitor = { name: "_1__vShield_v", value: "fresh", domain: ".vortexscans.org", path: "/" };
+  const redirect = { url, status: 307, headers: { location: url }, cookies: [visitor] };
+
+  it("returns the visitor cookie on the same URL without replacing the signed-in session", async () => {
+    const interceptor = new VortexInterceptor();
+    const request = { url, method: "GET", cookies: { "better-auth.session_token": "current" } };
+    const next = await interceptor.interceptRedirect(request, {
+      ...redirect,
+      cookies: [visitor, { ...visitor, name: "better-auth.session_token", value: "stale" }],
+    });
+
+    assert.deepEqual(next?.cookies, { ...request.cookies, _1__vShield_v: "fresh" });
+    assert.ok(next);
+    assert.equal(await interceptor.interceptRedirect(next, redirect), undefined);
+  });
+
+  it("refuses an unusable visitor cookie instead of looping", async () => {
+    const interceptor = new VortexInterceptor();
+    for (const cookies of [
+      [],
+      [{ ...visitor, domain: "dashboard.vortexscans.org" }],
+      [{ ...visitor, path: "/account" }],
+      [{ ...visitor, value: "bad; injected=1" }],
+      [{ ...visitor, expires: new Date(0) }],
+    ]) {
+      assert.equal(
+        await interceptor.interceptRedirect({ url, method: "GET" }, { ...redirect, cookies }),
+        undefined,
+      );
+    }
+  });
+
+  it("does not copy redirect cookies to another URL or accept them from image hosts", async () => {
+    const interceptor = new VortexInterceptor();
+    const image = "https://storage.vortexscans.org/page.webp";
+    const other = { url: "https://vortexscans.org/", method: "GET" };
+    assert.deepEqual(await interceptor.interceptRedirect(other, redirect), other);
+    const request = { url: image, method: "GET" };
+    assert.equal(await interceptor.interceptRedirect(request, redirect), undefined);
+    const neutral = await interceptor.interceptRedirect(request, { ...redirect, url: image });
+    assert.equal(neutral?.cookies, undefined);
+  });
+});
+
 describe("VortexInterceptor Cloudflare detection", () => {
   it("raises CloudflareError for a case-insensitive cf-mitigated challenge", async () => {
     const interceptor = new VortexInterceptor();

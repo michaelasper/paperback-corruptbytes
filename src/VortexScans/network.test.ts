@@ -106,6 +106,39 @@ describe("fetchJSON", () => {
     assert.equal(requests.length, 1);
   });
 
+  it("starts one public visitor session when cold catalog reads need credentials", async () => {
+    const homepage = "https://vortexscans.org/";
+    const requests: string[] = [];
+    let ready = false;
+    const mock: ApplicationMock = {
+      arrayBufferToUTF8String: (buffer) => new TextDecoder().decode(buffer),
+      scheduleRequest: async ({ url }) => {
+        requests.push(url);
+        if (url === homepage) ready = true;
+        const body = ready ? '[{"id":1}]' : '{"error":"vshield_cookie_required"}';
+        return [{ url, status: ready ? 200 : 403, headers: {}, cookies: [] }, encode(body)];
+      },
+    };
+    Object.assign(globalThis, { Application: mock });
+
+    const pages = await Promise.all(
+      ["genres", "query"].map((path) => fetchJSON({ url: buildApiUrl(path), method: "GET" })),
+    );
+    assert.deepEqual(pages, [[{ id: 1 }], [{ id: 1 }]]);
+    assert.equal(requests.filter((url) => url === homepage).length, 1);
+  });
+
+  it("does not retry ordinary denials or replay a POST", async () => {
+    for (const [method, body] of [
+      ["GET", '{"error":"locked"}'],
+      ["POST", '{"error":"vshield_cookie_required"}'],
+    ]) {
+      const requests = installApplication(403, body);
+      await assert.rejects(fetchJSON({ url: buildApiUrl("chapter"), method }), /log in.*Vortex/i);
+      assert.equal(requests.length, 1);
+    }
+  });
+
   it("surfaces authentication, rate-limit, not-found, and generic HTTP failures", async () => {
     installApplication(401, '{"message":"Unauthorized"}');
     await assert.rejects(

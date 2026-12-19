@@ -215,6 +215,17 @@ describe("Vortex account status", () => {
     assert.equal(decodeCalls, 0);
   });
 
+  it("keeps the account session if the public visitor session is unavailable", async () => {
+    const store = new MemoryCookieStore();
+    const accountCookie = cookie();
+    store.cookies = [accountCookie];
+    const application = installApplication(403, '{"error":"vshield_cookie_required"}');
+    assert.deepEqual(await fetchAccountStatus(store), { authenticated: false });
+    assert.equal(store.invalidations, 0);
+    assert.deepEqual(store.cookies, [accountCookie]);
+    assert.equal(application.requests.length, 2);
+  });
+
   it("invalidates auth on an oversized rejected account response", async () => {
     const store = new MemoryCookieStore();
     store.cookies = [cookie()];

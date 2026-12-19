@@ -4,7 +4,7 @@ export default {
   name: "Komga",
   description:
     "Self-hosted Komga REST API v1 client with API key or Basic Auth, per-library discovery, On Deck, rich filters, and direct comic page streaming.",
-  version: "1.0.0",
+  version: "1.0.1",
   icon: "icon.png",
   language: "en",
   contentRating: ContentRating.EVERYONE,

@@ -1,5 +1,10 @@
 # Changelog
 
+## Dependency refresh
+
+- Rebuild all 12 extensions with Rolldown 1.5.1 and advance their patch versions. Pin Cheerio's CSS selector parser to the patched `css-what` 8.1.0.
+- Remove an unused copy of the taxonomy in Atsumaru settings.
+
 ## Penguin Squad 1.0.1
 
 ### Fixed

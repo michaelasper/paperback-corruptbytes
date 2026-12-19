@@ -55,21 +55,20 @@ describe("AsyncKeyedCache", () => {
       maxWeight: 5,
       weigh: (value) => value.length,
     });
-    const load = async (key: string, value: string) => {
+    const load = async (value: string) => {
       calls += 1;
-      void key;
       return value;
     };
 
-    assert.equal(await cache.get("a", () => load("a", "aa")), "aa");
-    assert.equal(await cache.get("b", () => load("b", "bbb")), "bbb");
-    assert.equal(await cache.get("a", () => load("a", "changed")), "aa");
-    assert.equal(await cache.get("c", () => load("c", "cc")), "cc");
+    assert.equal(await cache.get("a", () => load("aa")), "aa");
+    assert.equal(await cache.get("b", () => load("bbb")), "bbb");
+    assert.equal(await cache.get("a", () => load("changed")), "aa");
+    assert.equal(await cache.get("c", () => load("cc")), "cc");
 
     // `b` is the least recently used entry and is the only one evicted to
     // bring the aggregate weight back under five.
-    assert.equal(await cache.get("a", () => load("a", "changed")), "aa");
-    assert.equal(await cache.get("b", () => load("b", "bbb")), "bbb");
+    assert.equal(await cache.get("a", () => load("changed")), "aa");
+    assert.equal(await cache.get("b", () => load("bbb")), "bbb");
     assert.equal(calls, 4);
   });
 

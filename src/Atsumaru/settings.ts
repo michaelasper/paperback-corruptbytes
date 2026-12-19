@@ -462,7 +462,6 @@ class AtsumaruExcludedTagGroupForm extends Form {
 }
 
 export class AtsumaruSettingsForm extends Form {
-  private readonly taxonomy: TaxonomyInput | undefined;
   private readonly genres: Tag[];
   private readonly groups: Array<{ id: string; name: string; tags: Tag[] }>;
   private readonly groupForms = new Map<string, AtsumaruExcludedTagGroupForm>();
@@ -471,7 +470,6 @@ export class AtsumaruSettingsForm extends Form {
 
   constructor(taxonomy?: TaxonomyInput) {
     super();
-    this.taxonomy = taxonomy;
     const taxonomyIndex = normalizedTaxonomyIndex(taxonomy);
     this.genres = genreOptions(taxonomy);
     this.groups = taxonomyIndex.groups;

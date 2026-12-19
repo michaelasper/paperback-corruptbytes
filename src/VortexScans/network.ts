@@ -1,6 +1,16 @@
 import type { JSONObject, Request, SearchQuery, SortingOption } from "@paperback/types";
 
-import { fetchSourceTextResponse, requestContext, SourceHttpError } from "../shared/http.js";
+import {
+  assertResponseBodyWithinLimit,
+  decodeResponseBody,
+  requestContext,
+  responseStatus,
+  scheduleBoundedResponse,
+  scheduleRawResponse,
+  SourceHttpError,
+  type ScheduledRawResponse,
+  type SourceResponseOptions,
+} from "../shared/http.js";
 import { isHttpsUrlForHosts } from "../shared/url.js";
 
 export const DOMAIN = "https://vortexscans.org";
@@ -74,30 +84,66 @@ const RESPONSE_OPTIONS = {
 } as const;
 const HTML_DOCUMENT = /^\s*(?:<!doctype\s+html\b|<html\b|<head\b|<body\b|<title\b)/i;
 
-export const fetchJSON = async <T>(request: Request): Promise<T> => {
-  let body: string;
+let startingVisitorSession: Promise<void> | undefined;
+
+const startVisitorSession = async (): Promise<void> => {
+  const homepage = `${DOMAIN}/`;
+  const { response } = await scheduleBoundedResponse(
+    { url: homepage, method: "GET" },
+    {
+      sourceName: "Vortex Scans",
+      isResponseUrlAllowed: (requestUrl, responseUrl) =>
+        requestUrl === homepage && responseUrl === homepage,
+    },
+  );
+  if (response.status !== 200) throw new Error("Vortex Scans could not start a visitor session.");
+};
+
+const needsVisitorCookie = ({ response, data }: ScheduledRawResponse): boolean => {
+  if (responseStatus(response) !== 403 || !(data instanceof ArrayBuffer) || data.byteLength > 4_096)
+    return false;
   try {
-    ({ body } = await fetchSourceTextResponse(request, RESPONSE_OPTIONS));
-  } catch (error: unknown) {
-    if (!(error instanceof SourceHttpError)) throw error;
-    if (error.status === 401 || error.status === 403) {
-      throw new Error("Log in to Vortex Scans from the extension settings and try again.");
-    }
-    if (error.status === 404) throw new Error("Content not found.");
-    if (error.status === 429)
-      throw new Error("Vortex Scans rate limit reached. Please wait and try again.");
-    throw error;
+    const body = JSON.parse(decodeResponseBody(data)) as { error?: unknown } | null;
+    return body?.error === "vshield_cookie_required";
+  } catch {
+    return false;
+  }
+};
+
+export const scheduleVortexApi = async (
+  request: Request,
+  options: SourceResponseOptions,
+): Promise<ScheduledRawResponse> => {
+  const result = await scheduleRawResponse({ ...request }, options);
+  if (request.method !== "GET" || !needsVisitorCookie(result)) return result;
+
+  startingVisitorSession ??= startVisitorSession().finally(() => {
+    startingVisitorSession = undefined;
+  });
+  await startingVisitorSession;
+  const retry = await scheduleRawResponse(request, options);
+  if (needsVisitorCookie(retry))
+    throw new Error("Vortex Scans did not accept the visitor session.");
+  return retry;
+};
+
+export const fetchJSON = async <T>(request: Request): Promise<T> => {
+  const { response, data } = await scheduleVortexApi(request, RESPONSE_OPTIONS);
+  assertResponseBodyWithinLimit(data, RESPONSE_OPTIONS);
+  const status = responseStatus(response);
+  if (status === 401 || status === 403) {
+    throw new Error("Log in to Vortex Scans from the extension settings and try again.");
+  }
+  if (status === 404) throw new Error("Content not found.");
+  if (status === undefined || status < 200 || status >= 300) {
+    throw new SourceHttpError(RESPONSE_OPTIONS.sourceName, status);
   }
 
+  const body = decodeResponseBody(data);
+  if (HTML_DOCUMENT.test(body)) throw new Error("Vortex Scans returned HTML instead of JSON.");
   try {
-    if (HTML_DOCUMENT.test(body)) {
-      throw new Error("Vortex Scans returned HTML instead of JSON.");
-    }
     return JSON.parse(body) as T;
   } catch (error: unknown) {
-    if (error instanceof Error && /returned HTML instead of JSON/i.test(error.message)) {
-      throw error;
-    }
     throw new Error(`Failed to parse JSON from ${requestContext(request.url)}.`, { cause: error });
   }
 };

@@ -138,7 +138,7 @@ export class VortexScansExtension implements ExtensionImpl<typeof VortexScansCon
   });
 
   private readonly cookieStorageInterceptor = new VortexCookieInterceptor();
-  private readonly interceptor = new VortexInterceptor();
+  private readonly interceptor = new VortexInterceptor(this.cookieStorageInterceptor);
   private genresPromise?: Promise<Tag[]>;
 
   async initialise(): Promise<void> {

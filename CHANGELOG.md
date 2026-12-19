@@ -1,5 +1,10 @@
 # Changelog
 
+## Vortex Scans 1.0.3
+
+- Start a public visitor session when Vortex requests its cookie. Search and chapter reads no longer require a prior visit to the sign-in page.
+- Keep the account session if visitor setup fails. Locked chapters still require access on Vortex.
+
 ## Dependency refresh
 
 - Rebuild all 12 extensions with Rolldown 1.5.1 and advance their patch versions. Pin Cheerio's CSS selector parser to the patched `css-what` 8.1.0.

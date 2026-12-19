@@ -29,12 +29,14 @@ import {
   fetchPostDetails as fetchVortexPostDetails,
   fetchSearchPage as fetchVortexSearchPage,
 } from "../src/VortexScans/client.js";
+import { API_URL as VORTEX_API, DOMAIN as VORTEX_DOMAIN } from "../src/VortexScans/network.js";
 import {
   parseChapterDetails as parseVortexChapterDetails,
   parseChapterList as parseVortexChapterList,
   parseMangaDetails as parseVortexMangaDetails,
   parseMangaList as parseVortexMangaList,
 } from "../src/VortexScans/parsers.js";
+import { fetchVortexLive } from "../src/VortexScans/test-fixtures.js";
 import {
   createDeterministicRandom,
   deriveDeterministicSeed,
@@ -145,6 +147,7 @@ const originalApplication = globalThis.Application;
 
 Object.assign(globalThis, {
   Application: {
+    getDefaultUserAgent: async () => USER_AGENT,
     arrayBufferToUTF8String: (buffer: ArrayBuffer): string => new TextDecoder().decode(buffer),
     base64Decode: (value: string | ArrayBuffer): ArrayBuffer => {
       const encoded =
@@ -169,7 +172,10 @@ Object.assign(globalThis, {
             .join("; "),
         );
       }
-      const response = await fetchWithTransientRetry(request, headers);
+      const response =
+        request.url === `${VORTEX_DOMAIN}/` || request.url.startsWith(`${VORTEX_API}/`)
+          ? await fetchVortexLive(request)
+          : await fetchWithTransientRetry(request, headers);
       return [
         {
           url: response.url,

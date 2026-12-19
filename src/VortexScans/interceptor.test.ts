@@ -152,7 +152,8 @@ describe("Vortex first-party redirects", () => {
   const redirect = { url, status: 307, headers: { location: url }, cookies: [visitor] };
 
   it("returns the visitor cookie on the same URL without replacing the signed-in session", async () => {
-    const interceptor = new VortexInterceptor();
+    const store = new VortexCookieInterceptor();
+    const interceptor = new VortexInterceptor(store);
     const request = { url, method: "GET", cookies: { "better-auth.session_token": "current" } };
     const next = await interceptor.interceptRedirect(request, {
       ...redirect,
@@ -162,6 +163,12 @@ describe("Vortex first-party redirects", () => {
     assert.deepEqual(next?.cookies, { ...request.cookies, _1__vShield_v: "fresh" });
     assert.ok(next);
     assert.equal(await interceptor.interceptRedirect(next, redirect), undefined);
+    const api = await store.interceptRequest({
+      url: "https://api.vortexscans.org/api/me",
+      method: "GET",
+    });
+    assert.deepEqual(api.cookies, { _1__vShield_v: "fresh" });
+    assert.equal(await interceptor.interceptRedirect({ url, method: "POST" }, redirect), undefined);
   });
 
   it("refuses an unusable visitor cookie instead of looping", async () => {

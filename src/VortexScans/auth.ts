@@ -4,10 +4,9 @@ import {
   assertResponseBodyWithinLimit,
   decodeResponseBody,
   scheduleBoundedResponse,
-  scheduleRawResponse,
 } from "../shared/http.js";
 import { isHttpsUrlForHosts } from "../shared/url.js";
-import { buildApiUrl } from "./network.js";
+import { buildApiUrl, scheduleVortexApi } from "./network.js";
 
 export const SIGN_OUT_URL = buildApiUrl("auth/sign-out");
 export const ACCOUNT_URL = buildApiUrl("me");
@@ -115,7 +114,7 @@ export const fetchAccountStatus = async (store?: CookieStore): Promise<AccountSt
   let response;
   let data: ArrayBuffer;
   try {
-    ({ response, data } = await scheduleRawResponse(
+    ({ response, data } = await scheduleVortexApi(
       { url: ACCOUNT_URL, method: "GET" },
       ACCOUNT_RESPONSE_OPTIONS,
     ));
